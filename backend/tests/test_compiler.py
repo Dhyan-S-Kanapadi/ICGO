@@ -31,13 +31,43 @@ int main() { int t1 = 7; int a = 10 + 20; int b = a * (2 + 3); printf("%d", b); 
     ]
 
 def test_rejects_unsupported_c_and_undefined_names():
-    for source in ['int main() { return 0; }', '#include <stdio.h> int main() { while (1) {} return 0; }']:
+    for source in ['#include <stdio.h> int main() { while (1) {} return 0; }']:
         try: compile(source)
         except Exception: pass
         else: assert False
     try: compile('#include <stdio.h> int main() { printf("%d", missing); return 0; }')
     except ValueError as exc: assert 'Undefined' in str(exc)
     else: assert False
+
+def test_pycparser_accepts_standard_header_and_main_void():
+    source='''#include <stdio.h>
+// Header line numbers are preserved.
+int main(void) { int value = 4; printf("%d", value); return 0; }'''
+    assert tac(compile(source)) == ['value = 4;', 'printf("%d", value);', 'return 0;']
+
+def test_scoped_variables_are_resolved_without_collision():
+    source='''int main() {
+int value = 1;
+{ int value = 2; printf("%d", value); }
+printf("%d", value);
+return 0;
+}'''
+    code=tac(compile(source))
+    assert code == ['value = 1;', '__cl_scope_1_value = 2;', 'printf("%d", __cl_scope_1_value);', 'printf("%d", value);', 'return 0;']
+
+def test_phase_one_rejects_unsupported_nodes_with_location():
+    unsupported=[
+        'int main() { float x = 1.0; return 0; }',
+        'int main() { int a[2]; return 0; }',
+        'int main() { int x = 0; x++; return 0; }',
+        'int main() { int x = 0; if (x) { x = 1; } return 0; }',
+        'int main() { int x = 0; scanf("%d", x); return 0; }',
+    ]
+    for source in unsupported:
+        try: compile(source)
+        except Exception as exc:
+            assert getattr(exc, 'line', 0) >= 1
+        else: assert False
 
 def test_constant_folding_and_safe_division():
     assert constant_folding([{'op':'+','arg1':2,'arg2':3,'result':'t1'}])[0]['arg1'] == 5
@@ -79,4 +109,3 @@ def test_optimized_c_preserves_format_and_declarations():
           {'op':'print','arg1':'answer','arg2':'"%d"','result':None}, {'op':'return','arg1':0,'arg2':None,'result':None}]
     output=optimized_c(code)
     assert output == ['#include <stdio.h>', '', 'int main() {', '    int a;', '    int answer;', '    int t2;', '    a = 3;', '    t2 = a + 2;', '    answer = t2;', '    printf("%d", answer);', '    return 0;', '}']
-
