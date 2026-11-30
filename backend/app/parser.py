@@ -24,17 +24,17 @@ def _error(message, node=None):
 def _without_preprocessor(source):
     """Keep physical line numbers while allowing only the standard stdio include."""
     def blank(match): return ''.join('\n' if char == '\n' else ' ' for char in match.group(0))
-    source=re.sub(r'/\\*.*?\\*/', blank, source, flags=re.DOTALL)
+    source=re.sub(r'/\*.*?\*/', blank, source, flags=re.DOTALL)
     cleaned=[]
     for line_number, line in enumerate(source.splitlines(keepends=True), 1):
         if line.lstrip().startswith('#'):
-            match=re.match(r'^(\\s*)#\\s*include\\s*<stdio\\.h>(.*)$', line)
+            match=re.match(r'^(\s*)#\s*include\s*<stdio\.h>(.*)$', line)
             if not match:
                 raise CompileError('Only #include <stdio.h> is supported', line_number, 1)
             cleaned.append(' ' * (len(line) - len(match.group(2))) + match.group(2))
         else:
             cleaned.append(line)
-    return re.sub(r'//[^\\r\\n]*', blank, ''.join(cleaned))
+    return re.sub(r'//[^\r\n]*', blank, ''.join(cleaned))
 
 class SemanticBuilder:
     def __init__(self):
@@ -137,7 +137,7 @@ def parse(source):
     try:
         file_ast=c_parser.CParser().parse(_without_preprocessor(source))
     except c_parser.ParseError as exc:
-        match=re.search(r':(\\d+):(\\d+):\\s*(.*)', str(exc))
+        match=re.search(r':(\d+):(\d+):\s*(.*)', str(exc))
         if match: raise CompileError('Invalid C syntax: ' + match.group(3), int(match.group(1)), int(match.group(2))) from exc
         raise CompileError('Invalid C syntax: ' + str(exc)) from exc
     return SemanticBuilder().program(file_ast)
