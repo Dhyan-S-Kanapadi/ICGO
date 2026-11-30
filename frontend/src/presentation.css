@@ -1,0 +1,2 @@
+.pipeline{position:relative;padding-bottom:31px}.pipeline>small{position:absolute;left:16px;bottom:10px;color:#71717a;font-size:10px}.pipeline .complete{animation:stage-in .35s ease-out}@keyframes stage-in{from{opacity:.45;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}}
+
